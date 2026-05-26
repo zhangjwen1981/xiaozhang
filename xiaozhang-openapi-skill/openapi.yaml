@@ -1,0 +1,129 @@
+openapi: 3.0.0
+info:
+  title: Xiaozhang AI Skill API
+  description: OpenAPI specifications for Xiaozhang AI services. Designed for integration with external agents (Coze, Dify, etc).
+  version: 1.0.0
+servers:
+  - url: https://xiaozhangai.lanmaoapp.com.cn/api/openapi/v1
+    description: Production server
+  - url: http://localhost:3001/openapi/v1
+    description: Local development server
+paths:
+  /user/info:
+    get:
+      summary: Get User Info and Points Balance
+      operationId: getUserInfo
+      description: Retrieves the current user's nickname, points balance, and membership status.
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    properties:
+                      nickname:
+                        type: string
+                        example: "John Doe"
+                      points:
+                        type: integer
+                        example: 1500
+                      membership_type:
+                        type: string
+                        example: "monthly"
+                      membership_expire_time:
+                        type: string
+                        format: date-time
+        '401':
+          description: Unauthorized - Invalid UID
+  /agent/execute:
+    post:
+      summary: Execute Agent Task
+      operationId: executeAgentTask
+      description: Submits a one-sentence prompt to the Agent Workflow. Deducts 50 points.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - prompt
+              properties:
+                prompt:
+                  type: string
+                  description: The user's natural language request.
+                  example: "我想开一家奶茶店，帮我做个Logo和海报"
+                task_type:
+                  type: string
+                  description: The type of task to generate. Allowed values are 'image', 'video', 'text'. Defaults to 'image'.
+                  enum: [image, video, text]
+                  default: image
+      responses:
+        '200':
+          description: Task submitted successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    properties:
+                      task_id:
+                        type: integer
+                        example: 1024
+                      status:
+                        type: string
+                        example: "pending"
+                      message:
+                        type: string
+        '400':
+          description: Bad Request (e.g., Insufficient points)
+  /task/status:
+    get:
+      summary: Get Task Status and Result
+      operationId: getTaskStatus
+      description: Poll this endpoint to check the status of a submitted task and retrieve the final generated results.
+      parameters:
+        - name: task_id
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: The ID of the task to check
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  code:
+                    type: integer
+                    example: 200
+                  data:
+                    type: object
+                    properties:
+                      task_id:
+                        type: integer
+                      status:
+                        type: string
+                        description: Status can be 'pending', 'processing', 'completed', or 'failed'
+                        example: "completed"
+                      result:
+                        type: object
+                        description: The final generated output (images, videos, text)
+                      error:
+                        type: string
+                        description: Error message if status is 'failed'

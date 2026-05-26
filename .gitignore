@@ -1,0 +1,4 @@
+# 忽略文件
+_skillhub_meta.json
+Thumbs.db
+.DS_Store
